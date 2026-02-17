@@ -1,0 +1,54 @@
+name: Deploy React App to Private S3
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  id-token: write   
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm i
+                
+      - name: Build React app
+        run: npm run build
+
+        
+      - name: Verify Build
+        run : |
+          echo "Listing build files "
+          ls -la dist
+          
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.ACCOUNT_ID }}:role/${{ secrets.ACCOUNT_ROLE }}
+          aws-region: ${{secrets.S3_REGION}}
+
+      - name: Upload build to S3
+        run: |
+          aws s3 sync dist/ s3://${{ secrets.S3_NAME }} \
+            --delete \
+            --cache-control "public,max-age=31536000,immutable" \
+            --exclude "index.html"
+
+      - name: Upload index.html (no cache)
+        run: |
+          aws s3 cp dist/index.html s3://${{ secrets.S3_NAME }}/index.html \
+            --cache-control "no-cache,no-store,must-revalidate"
