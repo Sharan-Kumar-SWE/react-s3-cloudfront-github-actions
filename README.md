@@ -1,4 +1,4 @@
-**AWS Website Deployment with Secure CI/CD**
+**Website Deployment with Secure CI/CD**
 
 This project demonstrates production-style deployment of a React application to AWS S3 with CloudFront using GitHub Actions CI/CD and OIDC-based authentication.
 
